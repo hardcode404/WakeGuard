@@ -660,6 +660,101 @@ html, body {
   opacity: 0.78;
 }
 
+/* Selection Toolbar */
+.selection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.selection-bar.has-selection {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.select-all-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.select-all-label:hover {
+  color: var(--text-primary);
+}
+
+.selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.selection-summary {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-right: 2px;
+}
+
+/* Fluent 2 Checkbox */
+.wg-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-input);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.wg-checkbox:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.wg-checkbox:checked,
+.wg-checkbox:indeterminate {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.wg-checkbox:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  transform: rotate(-45deg) translate(0.5px, -1px);
+}
+
+.wg-checkbox:indeterminate::after {
+  content: "";
+  width: 9px;
+  height: 2px;
+  border-radius: 1px;
+  background: #ffffff;
+}
+
+.wg-checkbox:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* Scroll Lists */
 .scroll-list {
   flex: 1;
@@ -696,7 +791,13 @@ html, body {
   border-radius: var(--radius-md);
   background: var(--surface-card);
   border: 1px solid var(--border-hairline);
+  cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.device-card.selected {
+  border-color: var(--accent-border);
+  box-shadow: inset 0 0 0 1px var(--accent-bg);
 }
 
 .device-card::before {

@@ -1,79 +1,72 @@
 <p align="center">
-  <img src="assets/wakeguard.png" width="96" height="96" alt="WakeGuard Icon" />
+  <img src="assets/wakeguard.png" width="88" height="88" alt="WakeGuard Icon" />
 </p>
 
 <h1 align="center">WakeGuard</h1>
 
 <p align="center">
-  <strong>Lightweight Windows Wake Device Manager &amp; Live Hardware Input Radar</strong><br/>
-  Built in Rust with <code>wry</code> + <code>tao</code> + native Win32 APIs (~750 KB standalone executable).
+  <strong>Stop your Windows PC from waking up on its own.</strong><br/>
+  See which mouse, keyboard, or USB device is firing in real time — and turn off its wake permission in one click.
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><strong>Download Latest Release (.exe)</strong></a>
+</p>
+
+<p align="center">
+  <img src="assets/screenshot.png" alt="WakeGuard Screenshot" width="900" />
 </p>
 
 ---
 
-## Overview
+## Why WakeGuard?
 
-Windows PCs often wake from sleep unexpectedly due to ultra-sensitive mice, stray USB dongles, game controllers, or network adapters. `powercfg` lists dozens of identical `HID-compliant mouse (001)` entries without telling you which physical device is which.
+Have you ever put your PC to sleep only for it to wake right back up because your desk shook, a pet walked near your mouse, or a random USB dongle sent a stray signal?
 
-**WakeGuard** pairs Windows `powercfg` wake permissions with a live Win32 Raw Input radar so you can immediately see which hardware is firing, identify its real USB product name and `VID/PID`, and toggle wake permissions in a single click.
+Windows lets you manage wake permissions through Device Manager or `powercfg`, but they usually show a wall of identical names like `HID-compliant mouse (001)`, `HID-compliant mouse (002)`, and `HID Keyboard Device (012)` — leaving you guessing which one is actually on your desk.
 
-## Features
+**WakeGuard fixes that.** Wiggle your mouse or tap a key, watch the **Live Input Radar** highlight the matching device on the left with its real USB product name, and flip the switch off.
 
-* **Automatic Last-Wake Diagnostics** — Queries `powercfg /lastwake` on launch, summarizes the wake culprit in plain text, highlights matching devices, and provides a one-click **Disable Culprit** action plus an expandable raw output viewer.
-* **Live Hardware Input Radar** — Listens globally via Win32 `WM_INPUT` (`RIDEV_INPUTSINK`) for mice, keyboards, joysticks, gamepads, and consumer control devices. Resolves Registry friendly names, `cfgmgr32` parent nodes, `VID/PID`, and USB `DEVPKEY_Device_BusReportedDeviceDesc` product names.
-* **Single & Multi-Device Focus** — Pulse matching wake entries live as you move a mouse or press a key, click **Focus** on any single input card, or click **Focus All** to filter the wake list to every device currently detected by the radar.
-* **Instant Per-Device Toggles & Presets** — Flip any device's sleep-wake permission directly with a switch, or apply one-click presets: **Disable Mice**, **Keyboard Only**, or **Disarm All**.
-* **On-Demand UAC Elevation** — Launches cleanly without admin prompts for inspection and live radar tracking; offers a one-click **Restart as Administrator** flow when modifying wake permissions.
-* **Windows 11 Mica-Inspired Light & Dark Themes** — Automatically follows Windows `AppsUseLightTheme` and live OS theme changes, syncs native DWM titlebar/Mica attributes, and includes an **Auto / Light / Dark** header toggle.
-* **Tiny Standalone Footprint** — Single ~750 KB `.exe` using the built-in Windows WebView2 runtime, with cache files isolated under `%LOCALAPPDATA%\WakeGuard\WebView2`.
+## What It Can Do
 
-## Tech Stack
+* **Find out what woke your PC** — Automatically checks Windows' last wake event when you open the app and explains it in plain English, with a one-click **Disable Culprit** button if that device is still armed.
+* **Spot phantom inputs live** — The **Live Input Radar** listens to mice, keyboards, controllers, and HID devices as you use them. Matching wake entries pulse blue on the left so you know exactly which switch belongs to which hardware.
+* **Filter down to what matters** — Click **Focus** on any single input card, or hit **Focus All** to narrow the list down to only the hardware the radar has detected.
+* **One-click presets & batch disarm** — Flip individual toggles on or off, check multiple devices and hit **Disarm Selected**, or apply a preset in one click:
+  * **Disable Mice** — Stop accidental mouse bumps from waking your PC.
+  * **Keyboard Only** — Only allow keyboards to wake Windows.
+  * **Disarm All** — Turn off hardware wake for everything.
+* **No surprise UAC prompts** — Opens right away as a standard app so you can inspect devices and watch live inputs. When you change a wake setting, WakeGuard offers a quick **Restart as Admin** prompt.
+* **Feels right at home on Windows 11** — Automatically follows your Windows light or dark theme (with a remembered **Auto / Light / Dark** switcher in the header) in a tiny standalone `.exe` (~765 KB) with nothing to install.
 
-| Layer | Technology |
-| :--- | :--- |
-| **Core & Win32 Backend** | Rust (Edition 2024), `windows-sys` (`user32` Raw Input, `cfgmgr32`, Registry, `dwmapi`, `TokenElevation`, `ShellExecuteW`) |
-| **Window & WebView** | `tao` + `wry` (Windows WebView2) |
-| **UI** | Embedded vanilla HTML / CSS / JS (zero Node/bundler overhead) |
-| **Executable Resources** | `winresource` (`assets/wakeguard.ico` + version metadata) |
+## Download & Run
 
-## Project Structure
-
-```text
-WakeGuard/
-├── assets/               # Multi-resolution .ico, 256px PNG, and 64px RGBA icon
-├── src/
-│   ├── main.rs           # Window creation, DWM theme sync, WebView2 IPC loop
-│   ├── app.rs            # Application state, background powercfg worker, input batching
-│   ├── powercfg.rs       # Admin check/elevation, hidden powercfg runner, /lastwake parser
-│   ├── raw_input.rs      # Dedicated HWND_MESSAGE thread for global WM_INPUT capture
-│   ├── device_resolver.rs# Registry Enum + cfgmgr32 parent & USB bus-reported name resolver
-│   ├── models.rs         # WakeDevice, InputDeviceActivity, category & name matching
-│   └── theme.rs          # System light/dark detection, DWM backdrop, app icon loader
-├── ui/
-│   ├── index.html        # Semantic layout & inline SVG brand mark
-│   ├── styles.css        # Mica-inspired Fluent 2 light/dark stylesheets
-│   └── app.js            # State bridge, DOM-preserving radar & filter logic
-├── build.rs              # Embeds Windows icon & file metadata into wakeguard.exe
-└── Cargo.toml
-```
+1. Open the [Releases](../../releases/latest) page and download **`wakeguard.exe`**.
+2. Double-click to run — no installer or extra runtime required (uses the WebView2 already built into Windows 11 and modern Windows 10).
+3. Move a mouse or press a key to identify it in the **Live Input Radar**, then toggle wake permissions on the left.
 
 ## Building from Source
 
-### Prerequisites
-* Windows 10 / 11 (x64) with WebView2 Runtime (pre-installed on Windows 11)
-* [Rust toolchain](https://rustup.rs/) (`stable-x86_64-pc-windows-msvc`) + Visual Studio C++ Build Tools
+If you'd rather compile it yourself:
 
-### Build & Run
+* **Requirements:** Windows 10/11 (64-bit), [Rust](https://rustup.rs/), and Visual Studio C++ Build Tools.
 
 ```powershell
-# Debug build
+# Run in dev mode
 cargo run
 
-# Optimized standalone release binary (~750 KB)
+# Build the standalone release executable
 cargo build --release
 .\target\release\wakeguard.exe
 ```
 
+## Under the Hood
+
+WakeGuard is built with Rust (`wry` + `tao` + native Win32 APIs):
+* Uses `powercfg.exe` to read and update Windows wake permissions and `/lastwake` history.
+* Runs Win32 Raw Input (`WM_INPUT`) on a background thread for low-overhead global device detection.
+* Reads the Windows Registry and `cfgmgr32` to surface real USB product names and `VID/PID` info.
+
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).

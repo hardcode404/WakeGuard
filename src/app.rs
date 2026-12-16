@@ -13,15 +13,7 @@ use crate::models::{
 };
 use crate::powercfg;
 use crate::raw_input::RawInputController;
-use crate::theme;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ThemeMode {
-    System,
-    Light,
-    Dark,
-}
+use crate::theme::{self, ThemeMode};
 
 #[derive(Debug)]
 pub enum UserEvent {
@@ -115,7 +107,11 @@ pub struct AppController {
 }
 
 impl AppController {
-    pub fn new(proxy: EventLoopProxy<UserEvent>, system_is_dark: bool) -> Self {
+    pub fn new(
+        proxy: EventLoopProxy<UserEvent>,
+        system_is_dark: bool,
+        theme_mode: ThemeMode,
+    ) -> Self {
         let is_admin = powercfg::is_administrator();
         let notify_proxy = proxy.clone();
         let raw_input = RawInputController::spawn(
@@ -129,7 +125,7 @@ impl AppController {
             is_admin,
             is_loading: true,
             system_is_dark,
-            theme_mode: ThemeMode::System,
+            theme_mode,
             wake_devices: Vec::new(),
             last_wake: None,
             input_devices: Vec::new(),
@@ -145,11 +141,7 @@ impl AppController {
     }
 
     pub fn effective_is_dark(&self) -> bool {
-        match self.theme_mode {
-            ThemeMode::System => self.system_is_dark,
-            ThemeMode::Light => false,
-            ThemeMode::Dark => true,
-        }
+        self.theme_mode.resolve_is_dark(self.system_is_dark)
     }
 
     pub fn effective_theme_str(&self) -> &'static str {

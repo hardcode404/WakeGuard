@@ -25,6 +25,8 @@
     focusedHandle: null,
     focusAllInputs: false,
     lastFocusAllSig: "",
+    selectedNames: new Set(),
+    clearSelectionOnNextSync: false,
     pulseUntilByName: new Map(),
     rawWakeExpanded: false,
     radarHovered: false,
@@ -215,9 +217,45 @@
     return Array.from(getAllMatchedWakeNamesSet()).sort().join("|");
   }
 
+  function renderSelectionBar() {
+    const visible = getFilteredDevices();
+    const visibleKeys = visible.map((d) => d.name.toLowerCase());
+    const visibleSelectedCount = visibleKeys.filter((k) => state.selectedNames.has(k)).length;
+
+    const chk = $("chkSelectVisible");
+    chk.disabled = visible.length === 0;
+    chk.checked = visible.length > 0 && visibleSelectedCount === visible.length;
+    chk.indeterminate = visibleSelectedCount > 0 && visibleSelectedCount < visible.length;
+
+    const totalSelected = state.selectedNames.size;
+    const selectedArmed = state.devices.filter(
+      (d) => d.isArmed && state.selectedNames.has(d.name.toLowerCase())
+    );
+
+    $("selectionBar").classList.toggle("has-selection", totalSelected > 0);
+    $("btnClearSelection").classList.toggle("hidden", totalSelected === 0);
+
+    if (totalSelected === 0) {
+      $("selectionSummary").textContent = "";
+    } else if (selectedArmed.length === totalSelected) {
+      $("selectionSummary").textContent = `${totalSelected} selected`;
+    } else {
+      $("selectionSummary").textContent = `${totalSelected} selected (${selectedArmed.length} armed)`;
+    }
+
+    const btnDisarm = $("btnDisarmSelected");
+    btnDisarm.textContent = `Disarm Selected (${selectedArmed.length})`;
+    btnDisarm.disabled = selectedArmed.length === 0 || state.isLoading;
+    btnDisarm.title =
+      totalSelected > 0 && selectedArmed.length === 0
+        ? "Selected devices are already disabled"
+        : "Revoke wake permission on selected armed devices";
+  }
+
   function renderDeviceList() {
     const list = $("deviceList");
     const visible = getFilteredDevices();
+    renderSelectionBar();
 
     if (visible.length === 0) {
       const hasFilter =
@@ -253,13 +291,16 @@
 
     list.innerHTML = visible
       .map((d) => {
+        const key = d.name.toLowerCase();
         const pulsing = isDevicePulsing(d.name);
+        const selected = state.selectedNames.has(key);
         const icon = ICONS[d.category] || ICONS.other;
         const classes = [
           "device-card",
           d.isArmed ? "armed" : "",
           d.isLastWakeCulprit ? "culprit" : "",
           pulsing ? "live-pulse" : "",
+          selected ? "selected" : "",
         ]
           .filter(Boolean)
           .join(" ");
@@ -268,8 +309,15 @@
         const stateCls = d.isBusy ? "busy" : d.isArmed ? "armed" : "";
 
         return `
-          <div class="${classes}" data-device-key="${escapeHtml(d.name.toLowerCase())}" title="powercfg name: ${escapeHtml(d.name)}">
+          <div class="${classes}" data-device-key="${escapeHtml(key)}" title="powercfg name: ${escapeHtml(d.name)}">
             <div class="device-left">
+              <input
+                type="checkbox"
+                class="wg-checkbox"
+                aria-label="Select ${escapeHtml(d.name)}"
+                data-select-key="${escapeHtml(key)}"
+                ${selected ? "checked" : ""}
+              />
               <div class="cat-icon cat-${d.category}">${icon}</div>
               <div class="device-meta">
                 <div class="device-title-line">
@@ -631,16 +679,63 @@
     renderDeviceList();
   });
 
-  $("deviceList").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-toggle-name]");
-    if (!btn || btn.disabled) return;
-    const name = btn.dataset.toggleName;
-    const enable = btn.dataset.toggleNext === "true";
+  $("chkSelectVisible").addEventListener("change", (e) => {
+    const visible = getFilteredDevices();
+    if (e.target.checked) {
+      for (const d of visible) state.selectedNames.add(d.name.toLowerCase());
+    } else {
+      for (const d of visible) state.selectedNames.delete(d.name.toLowerCase());
+    }
+    renderDeviceList();
+  });
+
+  $("btnClearSelection").addEventListener("click", () => {
+    state.selectedNames.clear();
+    renderDeviceList();
+  });
+
+  $("btnDisarmSelected").addEventListener("click", () => {
+    const names = state.devices
+      .filter((d) => d.isArmed && state.selectedNames.has(d.name.toLowerCase()))
+      .map((d) => d.name);
+    if (names.length === 0) return;
+    state.clearSelectionOnNextSync = true;
     send("set_wake", {
-      names: [name],
-      enable,
-      reason: `${enable ? "Enabling" : "Disabling"} wake for ${name}`,
+      names,
+      enable: false,
+      reason: `Disabling wake for ${names.length} selected device(s)`,
     });
+  });
+
+  $("deviceList").addEventListener("click", (e) => {
+    const toggleBtn = e.target.closest("[data-toggle-name]");
+    if (toggleBtn) {
+      if (toggleBtn.disabled) return;
+      const name = toggleBtn.dataset.toggleName;
+      const enable = toggleBtn.dataset.toggleNext === "true";
+      send("set_wake", {
+        names: [name],
+        enable,
+        reason: `${enable ? "Enabling" : "Disabling"} wake for ${name}`,
+      });
+      return;
+    }
+
+    const card = e.target.closest(".device-card[data-device-key]");
+    if (!card) return;
+    const key = card.dataset.deviceKey;
+    const chk = card.querySelector("[data-select-key]");
+    const clickedCheckbox = e.target === chk;
+    const nextSelected = clickedCheckbox ? chk.checked : !state.selectedNames.has(key);
+
+    if (nextSelected) {
+      state.selectedNames.add(key);
+    } else {
+      state.selectedNames.delete(key);
+    }
+    if (chk && !clickedCheckbox) chk.checked = nextSelected;
+    card.classList.toggle("selected", nextSelected);
+    renderSelectionBar();
   });
 
   $("btnToggleRadar").addEventListener("click", () => {
@@ -717,6 +812,17 @@
       state.statusMessage = payload.statusMessage || "";
       state.statusIsError = Boolean(payload.statusIsError);
 
+      // Prune selection against current device list, or clear after a completed Disarm Selected batch
+      if (state.clearSelectionOnNextSync && !state.isLoading) {
+        state.selectedNames.clear();
+        state.clearSelectionOnNextSync = false;
+      } else {
+        const existingKeys = new Set(state.devices.map((d) => d.name.toLowerCase()));
+        for (const key of Array.from(state.selectedNames)) {
+          if (!existingKeys.has(key)) state.selectedNames.delete(key);
+        }
+      }
+
       const now = Date.now();
       for (const d of state.devices) {
         if (d.activeMsAgo != null && d.activeMsAgo < 6000) {
@@ -766,6 +872,7 @@
     },
 
     onRequireElevation(payload) {
+      state.clearSelectionOnNextSync = false;
       openElevationModal(payload.reason || "This action");
     },
   };

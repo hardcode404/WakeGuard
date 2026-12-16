@@ -7,8 +7,6 @@ mod powercfg;
 mod raw_input;
 mod theme;
 
-use std::path::PathBuf;
-
 use serde::Serialize;
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
@@ -41,7 +39,9 @@ fn main() {
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
-    let initial_dark = theme::is_system_dark_mode();
+    let system_is_dark = theme::is_system_dark_mode();
+    let saved_theme_mode = theme::load_saved_theme_mode();
+    let initial_dark = saved_theme_mode.resolve_is_dark(system_is_dark);
 
     let mut builder = WindowBuilder::new()
         .with_title("WakeGuard")
@@ -65,9 +65,7 @@ fn main() {
     let ipc_proxy = proxy.clone();
     let html = build_embedded_html(if initial_dark { "dark" } else { "light" });
 
-    let data_dir = std::env::var_os("LOCALAPPDATA")
-        .map(|p| PathBuf::from(p).join("WakeGuard").join("WebView2"))
-        .unwrap_or_else(|| std::env::temp_dir().join("WakeGuard-WebView2"));
+    let data_dir = theme::app_data_dir().join("WebView2");
     let _ = std::fs::create_dir_all(&data_dir);
     let mut web_context = WebContext::new(Some(data_dir));
 
@@ -81,7 +79,7 @@ fn main() {
         .build(&window)
         .expect("failed to create WebView2");
 
-    let mut controller = AppController::new(proxy.clone(), initial_dark);
+    let mut controller = AppController::new(proxy.clone(), system_is_dark, saved_theme_mode);
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
@@ -169,6 +167,7 @@ fn main() {
                         }
                         FrontendCommand::SetThemeMode { mode } => {
                             controller.theme_mode = mode;
+                            theme::save_theme_mode(mode);
                             controller.apply_window_theme(hwnd);
                             push_js_event(&webview, "onState", &controller.snapshot());
                         }

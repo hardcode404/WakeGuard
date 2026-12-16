@@ -123,6 +123,18 @@
 
         <div id="filterBar" class="filter-chips" role="tablist"></div>
 
+        <div id="selectionBar" class="selection-bar">
+          <label class="select-all-label" title="Select or deselect all currently visible devices">
+            <input id="chkSelectVisible" type="checkbox" class="wg-checkbox" />
+            <span>Select visible</span>
+          </label>
+          <div class="selection-actions">
+            <span id="selectionSummary" class="selection-summary"></span>
+            <button id="btnClearSelection" class="btn btn-ghost btn-xs hidden">Clear</button>
+            <button id="btnDisarmSelected" class="btn btn-danger-soft btn-xs" disabled title="Revoke wake permission on selected armed devices">Disarm Selected (0)</button>
+          </div>
+        </div>
+
         <div id="deviceList" class="scroll-list device-list"></div>
       </section>
 
@@ -159,7 +171,7 @@
         <span id="statusText">Ready.</span>
       </div>
       <div class="status-right">
-        <span>WakeGuard v0.3</span>
+        <span>WakeGuard v0.1.0</span>
         <span class="sep">•</span>
         <span>Rust + Win32 Raw Input</span>
       </div>

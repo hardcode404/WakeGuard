@@ -1,3 +1,6 @@
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
 use tao::window::Icon;
 use windows_sys::Win32::Foundation::{ERROR_SUCCESS, HWND};
 use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
@@ -11,6 +14,63 @@ const DWMWA_SYSTEMBACKDROP_TYPE: u32 = 38;
 const DWMSBT_MAINWINDOW: i32 = 2; // Windows 11 Mica
 
 const ICON_64_RGBA: &[u8] = include_bytes!("../assets/icon_64.rgba");
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeMode {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl ThemeMode {
+    pub fn resolve_is_dark(self, system_is_dark: bool) -> bool {
+        match self {
+            ThemeMode::System => system_is_dark,
+            ThemeMode::Light => false,
+            ThemeMode::Dark => true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct UserSettings {
+    #[serde(default)]
+    theme_mode: ThemeMode,
+}
+
+pub fn app_data_dir() -> PathBuf {
+    std::env::var_os("LOCALAPPDATA")
+        .map(|p| PathBuf::from(p).join("WakeGuard"))
+        .unwrap_or_else(|| std::env::temp_dir().join("WakeGuard"))
+}
+
+fn settings_path() -> PathBuf {
+    app_data_dir().join("settings.json")
+}
+
+pub fn load_saved_theme_mode() -> ThemeMode {
+    let path = settings_path();
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return ThemeMode::System;
+    };
+    serde_json::from_str::<UserSettings>(&raw)
+        .map(|s| s.theme_mode)
+        .unwrap_or(ThemeMode::System)
+}
+
+pub fn save_theme_mode(mode: ThemeMode) {
+    let dir = app_data_dir();
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let settings = UserSettings { theme_mode: mode };
+    if let Ok(json) = serde_json::to_string_pretty(&settings) {
+        let _ = std::fs::write(settings_path(), json);
+    }
+}
 
 /// Detects whether Windows apps are currently configured to use Dark Mode.
 pub fn is_system_dark_mode() -> bool {
