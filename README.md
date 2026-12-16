@@ -32,10 +32,11 @@ Windows lets you manage wake permissions through Device Manager or `powercfg`, b
 * **Find out what woke your PC** — Automatically checks Windows' last wake event when you open the app and explains it in plain English, with a one-click **Disable Culprit** button if that device is still armed.
 * **Spot phantom inputs live** — The **Live Input Radar** listens to mice, keyboards, controllers, and HID devices as you use them. Matching wake entries pulse blue on the left so you know exactly which switch belongs to which hardware.
 * **Filter down to what matters** — Click **Focus** on any single input card, or hit **Focus All** to narrow the list down to only the hardware the radar has detected.
-* **One-click presets & batch disarm** — Flip individual toggles on or off, check multiple devices and hit **Disarm Selected**, or apply a preset in one click:
+* **One-click presets & batch actions** — Flip individual toggles on or off, check multiple devices to use **Enable Selected** or **Disable Selected**, or apply a preset in one click:
   * **Disable Mice** — Stop accidental mouse bumps from waking your PC.
   * **Keyboard Only** — Only allow keyboards to wake Windows.
-  * **Disarm All** — Turn off hardware wake for everything.
+  * **Enable All** — Turn on hardware wake for every wake-capable device.
+  * **Disable All** — Turn off hardware wake for everything.
 * **No surprise UAC prompts** — Opens right away as a standard app so you can inspect devices and watch live inputs. When you change a wake setting, WakeGuard offers a quick **Restart as Admin** prompt.
 * **Feels right at home on Windows 11** — Automatically follows your Windows light or dark theme (with a remembered **Auto / Light / Dark** switcher in the header) in a tiny standalone `.exe` (~765 KB) with nothing to install.
 

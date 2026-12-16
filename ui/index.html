@@ -101,7 +101,8 @@
           <div class="preset-bar">
             <button id="btnDisableMice" class="btn btn-subtle btn-sm" title="Stop accidental mouse bumps from waking Windows">Disable Mice</button>
             <button id="btnKeyboardOnly" class="btn btn-subtle btn-sm" title="Disable wake on all non-keyboard devices">Keyboard Only</button>
-            <button id="btnDisarmAll" class="btn btn-danger-soft btn-sm" title="Revoke wake permission on every armed device">Disarm All</button>
+            <button id="btnEnableAll" class="btn btn-success-soft btn-sm" title="Grant wake permission on every disabled device">Enable All</button>
+            <button id="btnDisableAll" class="btn btn-danger-soft btn-sm" title="Revoke wake permission on every armed device">Disable All</button>
           </div>
         </div>
 
@@ -131,7 +132,8 @@
           <div class="selection-actions">
             <span id="selectionSummary" class="selection-summary"></span>
             <button id="btnClearSelection" class="btn btn-ghost btn-xs hidden">Clear</button>
-            <button id="btnDisarmSelected" class="btn btn-danger-soft btn-xs" disabled title="Revoke wake permission on selected armed devices">Disarm Selected (0)</button>
+            <button id="btnEnableSelected" class="btn btn-success-soft btn-xs" disabled title="Grant wake permission on selected disabled devices">Enable Selected (0)</button>
+            <button id="btnDisableSelected" class="btn btn-danger-soft btn-xs" disabled title="Revoke wake permission on selected armed devices">Disable Selected (0)</button>
           </div>
         </div>
 

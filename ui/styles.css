@@ -351,6 +351,15 @@ html, body {
   filter: brightness(1.08);
 }
 
+.btn-success-soft {
+  background: var(--green-bg);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+.btn-success-soft:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
 .btn-accent-soft {
   background: var(--accent-bg);
   border-color: var(--accent-border);
@@ -530,12 +539,22 @@ html, body {
   margin-top: 2px;
 }
 
+.panel-devices .panel-header {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
 .preset-bar {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
+}
+
+#btnEnableAll {
+  margin-left: auto;
 }
 
 /* Search & Filter Chips */
@@ -698,6 +717,8 @@ html, body {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .selection-summary {

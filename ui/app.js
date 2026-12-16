@@ -156,14 +156,18 @@
     const armedMice = state.devices.filter((d) => d.isArmed && d.category === "mouse");
     const armedNonKbd = state.devices.filter((d) => d.isArmed && d.category !== "keyboard");
     const allArmed = state.devices.filter((d) => d.isArmed);
+    const allDisabled = state.devices.filter((d) => !d.isArmed);
 
     $("btnDisableMice").textContent = `Disable Mice (${armedMice.length})`;
     $("btnDisableMice").disabled = armedMice.length === 0 || state.isLoading;
 
     $("btnKeyboardOnly").disabled = armedNonKbd.length === 0 || state.isLoading;
 
-    $("btnDisarmAll").textContent = `Disarm All (${allArmed.length})`;
-    $("btnDisarmAll").disabled = allArmed.length === 0 || state.isLoading;
+    $("btnEnableAll").textContent = `Enable All (${allDisabled.length})`;
+    $("btnEnableAll").disabled = allDisabled.length === 0 || state.isLoading;
+
+    $("btnDisableAll").textContent = `Disable All (${allArmed.length})`;
+    $("btnDisableAll").disabled = allArmed.length === 0 || state.isLoading;
 
     const focused = getFocusedInput();
     const showFocusBanner = state.focusAllInputs || Boolean(focused);
@@ -231,22 +235,26 @@
     const selectedArmed = state.devices.filter(
       (d) => d.isArmed && state.selectedNames.has(d.name.toLowerCase())
     );
+    const selectedDisabled = state.devices.filter(
+      (d) => !d.isArmed && state.selectedNames.has(d.name.toLowerCase())
+    );
 
     $("selectionBar").classList.toggle("has-selection", totalSelected > 0);
     $("btnClearSelection").classList.toggle("hidden", totalSelected === 0);
+    $("selectionSummary").textContent = totalSelected === 0 ? "" : `${totalSelected} selected`;
 
-    if (totalSelected === 0) {
-      $("selectionSummary").textContent = "";
-    } else if (selectedArmed.length === totalSelected) {
-      $("selectionSummary").textContent = `${totalSelected} selected`;
-    } else {
-      $("selectionSummary").textContent = `${totalSelected} selected (${selectedArmed.length} armed)`;
-    }
+    const btnEnable = $("btnEnableSelected");
+    btnEnable.textContent = `Enable Selected (${selectedDisabled.length})`;
+    btnEnable.disabled = selectedDisabled.length === 0 || state.isLoading;
+    btnEnable.title =
+      totalSelected > 0 && selectedDisabled.length === 0
+        ? "Selected devices are already enabled"
+        : "Grant wake permission on selected disabled devices";
 
-    const btnDisarm = $("btnDisarmSelected");
-    btnDisarm.textContent = `Disarm Selected (${selectedArmed.length})`;
-    btnDisarm.disabled = selectedArmed.length === 0 || state.isLoading;
-    btnDisarm.title =
+    const btnDisable = $("btnDisableSelected");
+    btnDisable.textContent = `Disable Selected (${selectedArmed.length})`;
+    btnDisable.disabled = selectedArmed.length === 0 || state.isLoading;
+    btnDisable.title =
       totalSelected > 0 && selectedArmed.length === 0
         ? "Selected devices are already disabled"
         : "Revoke wake permission on selected armed devices";
@@ -632,7 +640,12 @@
     send("set_wake", { names, enable: false, reason: "Applying Keyboard-Only wake preset" });
   });
 
-  $("btnDisarmAll").addEventListener("click", () => {
+  $("btnEnableAll").addEventListener("click", () => {
+    const names = state.devices.filter((d) => !d.isArmed).map((d) => d.name);
+    send("set_wake", { names, enable: true, reason: "Enabling all disabled wake devices" });
+  });
+
+  $("btnDisableAll").addEventListener("click", () => {
     const names = state.devices.filter((d) => d.isArmed).map((d) => d.name);
     send("set_wake", { names, enable: false, reason: "Disabling all armed wake devices" });
   });
@@ -694,7 +707,20 @@
     renderDeviceList();
   });
 
-  $("btnDisarmSelected").addEventListener("click", () => {
+  $("btnEnableSelected").addEventListener("click", () => {
+    const names = state.devices
+      .filter((d) => !d.isArmed && state.selectedNames.has(d.name.toLowerCase()))
+      .map((d) => d.name);
+    if (names.length === 0) return;
+    state.clearSelectionOnNextSync = true;
+    send("set_wake", {
+      names,
+      enable: true,
+      reason: `Enabling wake for ${names.length} selected device(s)`,
+    });
+  });
+
+  $("btnDisableSelected").addEventListener("click", () => {
     const names = state.devices
       .filter((d) => d.isArmed && state.selectedNames.has(d.name.toLowerCase()))
       .map((d) => d.name);
@@ -812,7 +838,7 @@
       state.statusMessage = payload.statusMessage || "";
       state.statusIsError = Boolean(payload.statusIsError);
 
-      // Prune selection against current device list, or clear after a completed Disarm Selected batch
+      // Prune selection against current device list, or clear after a completed batch action
       if (state.clearSelectionOnNextSync && !state.isLoading) {
         state.selectedNames.clear();
         state.clearSelectionOnNextSync = false;
